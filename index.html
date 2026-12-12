@@ -8,7 +8,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;600&family=Great+Vibes&family=Liu+Jian+Mao+Cao&family=Long+Cang&family=Ma+Shan+Zheng&family=Noto+Serif+SC:wght@400;600&family=Pinyon+Script&family=Playfair+Display:ital,wght@0,500;0,600;1,500;1,600&family=ZCOOL+KuaiLe&family=ZCOOL+QingKe+HuangYou&family=Zhi+Mang+Xing&display=swap" rel="stylesheet" />
-    <title>粒子圣诞树·12款</title>
+    <title>粒子圣诞树·我的2款</title>
     <style>
       * { box-sizing: border-box; }
       html, body { height: 100%; }
@@ -986,16 +986,7 @@
          1 礼物小屋 */
       var STYLES = [
         { id: 'classic', name: '原始版',   color: '#2fd35f' },
-        { id: 'gift',    name: '礼物小屋', color: '#ffcf5e' },
-        { id: 'gold',    name: '金色星尘', color: '#f6d28a' },
-        { id: 'aurora',  name: '极光银树', color: '#7fe9c4' },
-        { id: 'pink',    name: '粉色烟花', color: '#ff8fb5' },
-        { id: 'rainbow', name: '彩虹螺旋', color: '#ffb86b' },
-        { id: 'mirror',  name: '镜面倒影', color: '#7fd0ff' },
-        { id: 'scatter', name: '聚散粒子', color: '#c7a2ff' },
-        { id: 'tornado', name: '龙卷流星', color: '#ff6fa8' },
-        { id: 'movie',   name: '粉色电影', color: '#ff8cc6' },
-        { id: 'snowstar', name: '雪落成星', color: '#ffd38a' }
+        { id: 'gift',    name: '礼物小屋', color: '#ffcf5e' }
       ];
       var styleIdx = 0;
       function formDur() {
@@ -4063,21 +4054,20 @@ function scene9(){
         tab.addEventListener('click', function () { setStyle(idx); });
         tabsWrap.appendChild(tab);
       });
-      /* 雪地花开 needs its own page: its fog-writing + photo-card
-         interaction conflicts with this page's title/decor/recording
-         UI, so it lives complete in photo.html (Claude original). */
+      /* Claude's 10 styles live complete on their own page
+         (claude.html, Claude original incl. the photo style). */
       (function () {
         var a = document.createElement('a');
         a.className = 'style-tab photo-link';
-        a.href = 'photo.html';
-        a.textContent = '雪地花开·传图';
+        a.href = 'claude.html';
+        a.textContent = '克劳德10款→';
         a.style.setProperty('--c', '#ff8fa0');
-        a.setAttribute('aria-label', '款式：雪地花开传图版');
+        a.setAttribute('aria-label', '去克劳德10款页面');
         tabsWrap.appendChild(a);
         var b = document.createElement('a');
         b.className = 'style-btn photo-link';
-        b.href = 'photo.html';
-        b.textContent = '雪地花开·传图';
+        b.href = 'claude.html';
+        b.textContent = '克劳德10款→';
         styleWrap.appendChild(b);
       })();
       var fontWrap = document.getElementById('fontGrid');
