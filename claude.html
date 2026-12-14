@@ -639,7 +639,7 @@ function scene4(){
   const gH=glow('255,150,190'),gY=glow('255,214,120');
   let G=null,GK='';
   function grid(){
-    const portrait=H>=W,cw=portrait?6:5.4,S=Math.min(W*.92/70,H*.66/70),Z=S/cw;
+    const portrait=H>=W,cw=portrait?6:5.4,S=Math.min(W*.92/70,H*(portrait?.66:.7)/70),Z=S/cw;
     const dx=.01/Z,dy=.02/Z,cols=Math.ceil(.7/dx),rows=Math.ceil(.8/dy);
     const mask=new Uint8Array(cols*rows);
     for(let i=0;i<CIRC.length;i+=3){
@@ -664,7 +664,7 @@ function scene4(){
     if(!G||GK!==W+'x'+H)grid();
     ctx.globalCompositeOperation='source-over';ctx.globalAlpha=1;
     ctx.fillStyle='#07080d';ctx.fillRect(0,0,W,H);
-    const base=H*(H>W?.80:.88),ox=W/2-G.cols*G.cw/2,oy=base-G.rows*G.ch*.875;
+    const base=H*(H>W?.80:.84),ox=W/2-G.cols*G.cw/2,oy=base-G.rows*G.ch*.875;
     const glo=ctx.createRadialGradient(W/2,oy+G.rows*G.ch*.6,0,W/2,oy+G.rows*G.ch*.6,G.rows*G.ch*.8);
     glo.addColorStop(0,'rgba(255,70,120,.07)');glo.addColorStop(1,'rgba(255,70,120,0)');
     ctx.fillStyle=glo;ctx.fillRect(0,0,W,H);
@@ -808,8 +808,8 @@ function scene5(){
     if(!TREE)bake();
     ctx.globalCompositeOperation='source-over';ctx.globalAlpha=1;
     ctx.fillStyle='#1b1b1f';ctx.fillRect(0,0,W,H);
-    const ks=clamp(Math.min(W,H)/440,.6,1.6),cx=W/2,base=H*(H>W?.77:.88),
-      TH=Math.min(H*.53,W*.84),sc=TH/TREE.PX,
+    const ks=clamp(Math.min(W,H)/440,.6,1.6),cx=W/2,base=H*(H>W?.77:.8),
+      TH=H>W?Math.min(H*.53,W*.84):Math.min(H*.62,W*.5),sc=TH/TREE.PX,
       treeA=sm(.3,1.6,t);
     // ---- the butterfly's flight: a spiral round the tree, then down onto the star ----
     const TURNS=3.6,spin=t*.3,fp=clamp((t-T_FLY0)/(T_FLY1-T_FLY0)),uB=fp<1?(fp*.15+.85*fp*fp*(3-2*fp)):1;
@@ -917,93 +917,167 @@ function scene6(){
   const gB=glow('150,205,255'),gW=glow('235,246,255'),sW=dot('240,248,255',24),
     sB=dot('170,215,255',24),gG=glow('255,214,140');
   // ================= the palace hall, baked once per screen size =================
+  // The hall, after a gothic church: a tall pointed window of blue glass with three lancets and round
+  // tracery above, deep stone mouldings, a dark arched door beneath, clustered columns marching away
+  // on both sides with blind arches between them, ribs rising into the vault, and a frozen floor
+  // that catches the window's light. Seen from low down, looking up.
   let HALL=null,HW=0,HH=0,GEO=null;
   const dT=p=>{const A=4;return(1-1/(1+p*A))/(1-1/(1+A))};
   function bakeHall(){
     const S=2,c=mk(W*S,H*S),g=c.getContext('2d');g.scale(S,S);
-    const bw=W*.42,bL=W/2-bw/2,bR=W/2+bw/2,bT=H*.12,bB=H*.585;
-    GEO={bL,bR,bT,bB};
-    g.fillStyle='#040915';g.fillRect(0,0,W,H);
-    // ceiling with ribs
-    g.fillStyle='#060e1e';g.beginPath();g.moveTo(0,0);g.lineTo(W,0);g.lineTo(bR,bT);g.lineTo(bL,bT);g.closePath();g.fill();
-    g.strokeStyle='rgba(110,160,220,.12)';g.lineWidth=1.2;
-    for(let i=1;i<7;i++){const t2=dT(i/7);
-      const yl=lerp(0,bT,t2),xl=lerp(0,bL,t2),xr=lerp(W,bR,t2);
-      g.beginPath();g.moveTo(xl,yl);g.quadraticCurveTo(W/2,yl-(xr-xl)*.06,xr,yl);g.stroke()}
-    // back wall + rose window
-    const bwG=g.createLinearGradient(0,bT,0,bB);
-    bwG.addColorStop(0,'#0c1b36');bwG.addColorStop(1,'#132848');
-    g.fillStyle=bwG;g.fillRect(bL,bT,bw,bB-bT);
-    const rx=W/2,ry=bT+(bB-bT)*.19,rr=bw*.22;
-    const rg=g.createRadialGradient(rx,ry,0,rx,ry,rr*2.4);
-    rg.addColorStop(0,'rgba(140,200,255,.55)');rg.addColorStop(.4,'rgba(90,150,230,.18)');rg.addColorStop(1,'rgba(60,110,200,0)');
-    g.fillStyle=rg;g.fillRect(rx-rr*2.4,ry-rr*2.4,rr*4.8,rr*4.8);
-    g.save();g.shadowColor='rgba(140,200,255,.9)';g.shadowBlur=18;
-    const rwg=g.createRadialGradient(rx,ry,0,rx,ry,rr);
-    rwg.addColorStop(0,'#e8f5ff');rwg.addColorStop(.35,'#9ccdf6');rwg.addColorStop(1,'#3d73b8');
-    g.fillStyle=rwg;g.beginPath();g.arc(rx,ry,rr,0,TAU);g.fill();g.restore();
-    g.strokeStyle='rgba(18,36,66,.85)';g.lineWidth=Math.max(1.2,rr*.05);
-    g.beginPath();g.arc(rx,ry,rr*.42,0,TAU);g.stroke();
-    for(let i=0;i<12;i++){const an=i*TAU/12;
-      g.beginPath();g.moveTo(rx+Math.cos(an)*rr*.42,ry+Math.sin(an)*rr*.42);
-      g.lineTo(rx+Math.cos(an)*rr,ry+Math.sin(an)*rr);g.stroke();
-      g.beginPath();g.arc(rx+Math.cos(an+PI/12)*rr*.72,ry+Math.sin(an+PI/12)*rr*.72,rr*.13,0,TAU);g.stroke()}
-    g.lineWidth=Math.max(1.6,rr*.07);g.beginPath();g.arc(rx,ry,rr,0,TAU);g.stroke();
-    // a far arched doorway of light below the rose
-    const dw=bw*.22,dh=(bB-bT)*.36,dx=W/2-dw/2,dy=bB-dh;
-    const dg=g.createLinearGradient(0,dy,0,bB);dg.addColorStop(0,'rgba(170,215,255,.55)');dg.addColorStop(1,'rgba(90,150,225,.25)');
-    g.fillStyle=dg;g.beginPath();g.moveTo(dx,bB);g.lineTo(dx,dy+dw*.5);g.arc(W/2,dy+dw*.5,dw/2,PI,0);g.lineTo(dx+dw,bB);g.closePath();g.fill();
-    // side walls with tall arched windows
-    const WIN=[];
-    for(const sd of[-1,1]){
-      const nX=sd<0?0:W,fX=sd<0?bL:bR;
-      const wg=g.createLinearGradient(nX,0,fX,0);
-      wg.addColorStop(0,'#03070f');wg.addColorStop(1,'#0e1f3a');
-      g.fillStyle=wg;g.beginPath();g.moveTo(nX,0);g.lineTo(fX,bT);g.lineTo(fX,bB);g.lineTo(nX,H);g.closePath();g.fill();
-      const N=6;
-      for(let i=N-1;i>=0;i--){
-        const p0=(i+.2)/N,p1=(i+.74)/N,t0=dT(p0),t1=dT(p1);
-        const x0=lerp(nX,fX,t0),x1=lerp(nX,fX,t1),
-          T0=lerp(0,bT,t0),B0=lerp(H,bB,t0),T1=lerp(0,bT,t1),B1=lerp(H,bB,t1);
-        const y=(T,B,h)=>lerp(B,T,h), h0=.2,h1=.74;
-        const A=[x0,y(T0,B0,h1)],Bp=[x1,y(T1,B1,h1)],C=[x1,y(T1,B1,h0)],D=[x0,y(T0,B0,h0)];
-        const ah=((D[1]-A[1])+(C[1]-Bp[1]))*.5*.3;
-        // pillar between windows
-        const pt0=dT((i+.8)/N),pt1=dT((i+1.14)/N);
-        g.fillStyle='rgba(40,70,120,.22)';
-        g.beginPath();g.moveTo(lerp(nX,fX,pt0),lerp(0,bT,pt0));g.lineTo(lerp(nX,fX,pt1),lerp(0,bT,pt1));
-        g.lineTo(lerp(nX,fX,pt1),lerp(H,bB,pt1));g.lineTo(lerp(nX,fX,pt0),lerp(H,bB,pt0));g.closePath();g.fill();
-        // the window
-        g.save();g.globalAlpha=.38+.62*t0;g.shadowColor='rgba(120,185,255,.85)';g.shadowBlur=6+10*t0;
-        const fg=g.createLinearGradient(0,Math.min(A[1],Bp[1])-ah,0,Math.max(C[1],D[1]));
-        fg.addColorStop(0,'rgba(196,230,255,.95)');fg.addColorStop(.55,'rgba(120,178,236,.9)');fg.addColorStop(1,'rgba(60,108,180,.85)');
-        g.fillStyle=fg;g.beginPath();g.moveTo(D[0],D[1]);g.lineTo(A[0],A[1]);
-        g.quadraticCurveTo((A[0]+Bp[0])/2,(A[1]+Bp[1])/2-ah*2,Bp[0],Bp[1]);
-        g.lineTo(C[0],C[1]);g.closePath();g.fill();g.restore();
-        g.strokeStyle='rgba(16,32,60,.8)';g.lineWidth=Math.max(.8,Math.abs(x1-x0)*.06);
-        g.beginPath();g.moveTo((A[0]+Bp[0])/2,(A[1]+Bp[1])/2-ah*1.2);g.lineTo((D[0]+C[0])/2,(D[1]+C[1])/2);g.stroke();
-        for(let k=1;k<4;k++){const f=k/4;
-          g.beginPath();g.moveTo(lerp(A[0],D[0],f),lerp(A[1],D[1],f));g.lineTo(lerp(Bp[0],C[0],f),lerp(Bp[1],C[1],f));g.stroke()}
-        WIN.push({x:(x0+x1)/2,yb:(B0+B1)/2,yw:(C[1]+D[1])/2,h:(D[1]-A[1]),w:Math.abs(x1-x0)})}}
-    // the glossy floor, carrying every window's reflection
-    const fl=g.createLinearGradient(0,bB,0,H);
-    fl.addColorStop(0,'#0d1f3b');fl.addColorStop(1,'#050c19');
-    g.fillStyle=fl;g.beginPath();g.moveTo(bL,bB);g.lineTo(bR,bB);g.lineTo(W,H);g.lineTo(0,H);g.closePath();g.fill();
-    g.save();g.beginPath();g.moveTo(bL,bB);g.lineTo(bR,bB);g.lineTo(W,H);g.lineTo(0,H);g.closePath();g.clip();
-    for(const wv of WIN){
-      const L=wv.h*1.1,top=Math.max(wv.yb,bB);
-      const sg=g.createLinearGradient(0,top,0,top+L);
-      sg.addColorStop(0,'rgba(150,205,255,.32)');sg.addColorStop(1,'rgba(150,205,255,0)');
-      g.fillStyle=sg;g.fillRect(wv.x-wv.w*.42,top,wv.w*.84,L)}
-    const rf=g.createLinearGradient(0,bB,0,bB+(bB-bT)*.8);
-    rf.addColorStop(0,'rgba(150,210,255,.3)');rf.addColorStop(1,'rgba(150,210,255,0)');
-    g.fillStyle=rf;g.beginPath();g.ellipse(rx,bB+(bB-ry)*.7,rr*.9,rr*.45,0,0,TAU);g.fill();
-    g.fillStyle=rf;g.fillRect(W/2-dw*.55,bB,dw*1.1,(bB-bT)*.5);
-    // tile seams
-    g.strokeStyle='rgba(120,170,230,.07)';g.lineWidth=1;
-    for(let i=-8;i<=8;i++){g.beginPath();g.moveTo(W/2+i*bw*.12,bB);g.lineTo(W/2+i*W*.26,H);g.stroke()}
-    for(let i=1;i<9;i++){const t2=dT(1-i/9),yy=lerp(H,bB,t2);g.beginPath();g.moveTo(0,yy);g.lineTo(W,yy);g.stroke()}
+    const por=H>W,hy=H*(por?.73:.66),vx=W/2,baseY=H*(por?.8:.825),rr2=rng(9001);
+    const bL=W*(por?.17:.3),bR=W-bL,bw=bR-bL;
+    GEO={hy};
+    const arch=(x0,x1,ys,yb)=>{const w=x1-x0,p=new Path2D();p.moveTo(x0,yb);p.lineTo(x0,ys);
+      p.arc(x1,ys,w,PI,PI*4/3);p.arc(x0,ys,w,-PI/3,0);p.lineTo(x1,yb);p.closePath();return p};
+    // stone everywhere first
+    g.fillStyle='#14244a';g.fillRect(0,0,W,H);
+    const wg=g.createLinearGradient(0,0,0,hy);wg.addColorStop(0,'#13234a');wg.addColorStop(.55,'#233c6e');wg.addColorStop(1,'#2c4882');
+    g.fillStyle=wg;g.fillRect(bL,0,bw,hy);
+    // courses of masonry on the back wall
+    g.strokeStyle='rgba(170,205,250,.1)';g.lineWidth=1;
+    for(let y=hy,row=0;y>0;y-=H*.028,row++){g.beginPath();g.moveTo(bL,y);g.lineTo(bR,y);g.stroke();
+      for(let x=bL+(row%2?bw*.035:0);x<bR;x+=bw*.07){g.beginPath();g.moveTo(x,y);g.lineTo(x,y-H*.028);g.stroke()}}
+    // ---- the great window ----
+    const ww=por?Math.min(bw*.76,W*.54):Math.min(bw*.72,H*.29),wx0=vx-ww/2,wx1=vx+ww/2,
+      apex=H*(por?.085:.035),ys=apex+ww*.866,wb=por?H*.38:H*.32;
+    // light glowing out of it onto the wall
+    const halo=g.createRadialGradient(vx,(apex+wb)/2,0,vx,(apex+wb)/2,ww*1.3);
+    halo.addColorStop(0,'rgba(130,195,255,.35)');halo.addColorStop(1,'rgba(130,195,255,0)');
+    g.fillStyle=halo;g.fillRect(vx-ww*1.4,apex-ww*.6,ww*2.8,wb-apex+ww*1.2);
+    // mouldings round the opening
+    for(let k=4;k>=1;k--){const o=ww*.055*k;g.fillStyle=k%2?'#1f3463':'#35548f';g.fill(arch(wx0-o,wx1+o,ys,wb+o*.4))}
+    const glass=arch(wx0,wx1,ys,wb);
+    g.save();g.clip(glass);
+    const gg=g.createLinearGradient(0,apex,0,wb);gg.addColorStop(0,'#a9d2f7');gg.addColorStop(.45,'#5592d6');gg.addColorStop(1,'#21498f');
+    g.fillStyle=gg;g.fillRect(wx0,apex,ww,wb-apex);
+    // stained glass: small panes of many blues, edged with lead
+    // stained glass: a net of small irregular panes in many blues, edged with lead
+    const cs=ww/24,cols=Math.ceil(ww/cs)+1,rows=Math.ceil((wb-apex)/cs)+1,J=[];
+    for(let r=0;r<=rows;r++){const row=[];for(let q=0;q<=cols;q++)row.push([wx0+q*cs+(rr2()-.5)*cs*.55,apex+r*cs+(rr2()-.5)*cs*.55]);J.push(row)}
+    for(let r=0;r<rows;r++)for(let q=0;q<cols;q++){const a1=J[r][q],a2=J[r][q+1],a3=J[r+1][q+1],a4=J[r+1][q],v=rr2();
+      g.fillStyle=v<.12?'rgba(230,245,255,.5)':v<.45?'rgba(130,190,250,.32)':v<.8?'rgba(60,120,215,.3)':'rgba(25,60,140,.35)';
+      g.beginPath();g.moveTo(a1[0],a1[1]);g.lineTo(a2[0],a2[1]);g.lineTo(a3[0],a3[1]);g.lineTo(a4[0],a4[1]);g.closePath();g.fill()}
+    g.strokeStyle='rgba(10,24,52,.55)';g.lineWidth=Math.max(.5,cs*.08);g.beginPath();
+    for(let r=0;r<=rows;r++)for(let q=0;q<cols;q++){g.moveTo(J[r][q][0],J[r][q][1]);g.lineTo(J[r][q+1][0],J[r][q+1][1])}
+    for(let q=0;q<=cols;q++)for(let r=0;r<rows;r++){g.moveTo(J[r][q][0],J[r][q][1]);g.lineTo(J[r+1][q][0],J[r+1][q][1])}
+    g.stroke();
+    const cg=g.createRadialGradient(vx,(ys+wb)/2,0,vx,(ys+wb)/2,ww*.8);cg.addColorStop(0,'rgba(220,240,255,.28)');cg.addColorStop(1,'rgba(235,248,255,0)');
+    g.fillStyle=cg;g.fillRect(wx0,apex,ww,wb-apex);
     g.restore();
+    // tracery: three lancets below, a round light with four rings in the head
+    const lw=ww*.27,gap=(ww-lw*3)/4,rcy=apex+ww*.36,rcr=ww*.17,lAp=rcy+rcr+ww*.05,tr=Math.max(1.4,ww*.032);
+    g.strokeStyle='#22396b';g.lineWidth=tr;g.lineJoin='round';
+    const lan=[];for(let k=0;k<3;k++){const x0=wx0+gap+k*(lw+gap),hi=k===1?-ww*.05:ww*.04;lan.push(arch(x0,x0+lw,lAp+hi+lw*.866,wb))}
+    for(const p of lan)g.stroke(p);
+    // mullions between the lancets
+    for(let k=1;k<3;k++){const x=wx0+k*(lw+gap)-gap/2;g.lineWidth=gap*.9;g.beginPath();g.moveTo(x,lAp+lw*.9);g.lineTo(x,wb);g.stroke()}
+    g.lineWidth=tr;
+    // a round light in the head of the window, with a six-petalled flower in its tracery
+    g.beginPath();g.arc(vx,rcy,rcr,0,TAU);g.stroke();
+    for(let k=0;k<6;k++){g.save();g.translate(vx,rcy);g.rotate(k*PI/3-PI/2);g.beginPath();g.moveTo(0,0);
+      g.quadraticCurveTo(rcr*.42,rcr*.5,0,rcr*.98);g.quadraticCurveTo(-rcr*.42,rcr*.5,0,0);g.stroke();g.restore()}
+    g.beginPath();g.arc(vx,rcy,rcr*.16,0,TAU);g.stroke();
+    // a lit edge on the stone, and the sill
+    g.strokeStyle='rgba(150,205,255,.35)';g.lineWidth=1.2;g.stroke(arch(wx0-ww*.012,wx1+ww*.012,ys,wb));
+    g.fillStyle='#22386a';g.fillRect(wx0-ww*.12,wb,ww*1.24,H*.012);
+    // ---- shafts of light from the window ----
+    g.save();g.globalCompositeOperation='lighter';
+    for(let k=0;k<5;k++){const f=(k-2)/2,x0=vx+f*ww*.3,sp=ww*(.12+.06*Math.abs(f));
+      const lg=g.createLinearGradient(0,ys,0,H);lg.addColorStop(0,'rgba(150,205,255,.09)');lg.addColorStop(1,'rgba(150,205,255,0)');
+      g.fillStyle=lg;g.beginPath();g.moveTo(x0-sp*.3,ys);g.lineTo(x0+sp*.3,ys);g.lineTo(x0+f*W*.25+sp,H);g.lineTo(x0+f*W*.25-sp,H);g.closePath();g.fill()}
+    g.restore();
+    // ---- the floor: ice, ringed round the tree, carrying the window's reflection ----
+    const fl=g.createLinearGradient(0,hy,0,H);fl.addColorStop(0,'#4a6fa8');fl.addColorStop(.35,'#26437a');fl.addColorStop(1,'#122649');
+    g.fillStyle=fl;g.fillRect(0,hy,W,H-hy);
+    g.save();g.translate(vx,hy);g.scale(1,.9*(wb-apex)/ww);const rf=g.createRadialGradient(0,0,0,0,0,ww*.6);rf.addColorStop(0,'rgba(140,200,255,.28)');rf.addColorStop(1,'rgba(140,200,255,0)');
+    g.fillStyle=rf;g.beginPath();g.arc(0,0,ww*.6,0,PI);g.fill();g.restore();
+    g.save();g.translate(vx,baseY);g.scale(1,.15);
+    for(let k=1;k<=5;k++){const r=k*Math.min(W,H)*.14;g.strokeStyle=`rgba(150,205,255,${.18-.025*k})`;g.lineWidth=2.4;g.beginPath();g.arc(0,0,r,0,TAU);g.stroke()}
+    g.restore();
+    // ---- side walls: tall bright windows pouring light in, and round carved piers between them ----
+    const glassG=(x,y0,y1)=>{const q=g.createLinearGradient(0,y0,0,y1);q.addColorStop(0,'#d4e8fb');q.addColorStop(.5,'#97c1ee');q.addColorStop(1,'#5f93d2');return q};
+    for(const sd of[-1,1]){
+      const edgeX=sd<0?0:W,backX=sd<0?bL:bR;
+      const sw=g.createLinearGradient(edgeX,0,backX,0);sw.addColorStop(0,'#1b2f5c');sw.addColorStop(1,'#2a4580');
+      g.fillStyle=sw;g.beginPath();g.moveTo(edgeX,0);g.lineTo(backX,0);g.lineTo(backX,hy);g.lineTo(edgeX,H);g.closePath();g.fill();
+      const NC=por?3:4,COLS=[];
+      for(let i=0;i<NC;i++){const d=dT(1-i/(NC-1)),x=lerp(edgeX+sd*W*(por?.0:.01),backX-sd*W*.01,d),w=lerp(W*(por?.17:.1),W*(por?.05:.03),d),
+          bot=lerp(H*1.03,hy,d),cap=lerp(H*(por?.13:.1),H*(por?.22:.19),d);
+        COLS.push({x,w,bot,cap,d})}
+      COLS.sort((p,q)=>q.d-p.d);
+      // a tall window in every bay, and the light it lets in
+      const bays=[];for(let i=0;i<COLS.length-1;i++)bays.push([COLS[i],COLS[i+1]]);
+      bays.push([{x:backX,w:0,bot:hy,cap:COLS[0].cap,d:1},COLS[0]]);
+      for(const [A,B] of bays){const xa=Math.min(A.x,B.x)+(sd<0?B.w:A.w)*.5,xb=Math.max(A.x,B.x)-(sd<0?A.w:B.w)*.5,
+          bwid=xb-xa;if(bwid<3)continue;
+        const x0=xa+bwid*.18,x1=xb-bwid*.18,top=lerp(A.cap,B.cap,.5)+H*.05,bot=lerp(A.bot,B.bot,.5)-(lerp(A.bot,B.bot,.5)-top)*.2;
+        const wy=top+(x1-x0)*.9;
+        // glow on the wall around it
+        const hl=g.createRadialGradient((x0+x1)/2,(wy+bot)/2,0,(x0+x1)/2,(wy+bot)/2,(bot-top)*.8);
+        hl.addColorStop(0,'rgba(190,225,255,.2)');hl.addColorStop(1,'rgba(190,225,255,0)');g.fillStyle=hl;g.fillRect(x0-(bot-top),top-(bot-top)*.3,(x1-x0)+(bot-top)*2,(bot-top)*1.6);
+        g.fillStyle=glassG(x0,top,bot);g.fill(arch(x0,x1,wy,bot));
+        g.strokeStyle='rgba(60,95,160,.55)';g.lineWidth=Math.max(.8,(x1-x0)*.05);g.beginPath();
+        g.moveTo((x0+x1)/2,wy-(x1-x0)*.5);g.lineTo((x0+x1)/2,bot);
+        for(let k=1;k<5;k++){const y=lerp(wy,bot,k/5);g.moveTo(x0,y);g.lineTo(x1,y)}g.stroke();
+        g.strokeStyle='rgba(30,55,110,.8)';g.lineWidth=Math.max(1,(x1-x0)*.07);g.stroke(arch(x0,x1,wy,bot));
+        // its shaft of light slanting down across the floor toward the middle
+        g.save();g.globalCompositeOperation='lighter';
+        const tx=vx+(x0-vx)*.15,shg=g.createLinearGradient(x0,wy,tx,H);shg.addColorStop(0,'rgba(200,230,255,.1)');shg.addColorStop(1,'rgba(200,230,255,0)');
+        g.fillStyle=shg;g.beginPath();g.moveTo(x0,wy);g.lineTo(x1,wy);g.lineTo(tx+(x1-x0)*1.8,H*1.02);g.lineTo(tx-(x1-x0)*1.2,H*1.02);g.closePath();g.fill();
+        g.restore();
+        // and its bright reflection in the polished floor
+        const rfl=g.createLinearGradient(0,hy,0,H);rfl.addColorStop(0,'rgba(190,225,255,.11)');rfl.addColorStop(1,'rgba(190,225,255,0)');
+        g.fillStyle=rfl;g.fillRect(x0,Math.max(hy,bot),x1-x0,(bot-top)*.6)}
+      // the piers: rounded, carved, lit from the windows
+      for(const C of COLS){const pw=C.w,px0=C.x-pw/2,lt=sd<0?.66:.34,dim=.6+.4*(1-C.d);
+        const pg=g.createLinearGradient(px0,0,px0+pw,0),st=(f,col)=>pg.addColorStop(clamp(f),col);
+        st(0,'#1a2d56');st(lt-.42,'#2f4d86');st(lt-.18,'#6b93cf');st(lt,'#d6ebff');st(lt+.14,'#86aade');st(lt+.4,'#3a5a95');st(1,'#1a2d56');
+        g.globalAlpha=dim;g.fillStyle=pg;g.fillRect(px0,C.cap,pw,C.bot-C.cap);
+        // a carved vine winding round the shaft: a fine stem with paired leaves, seen on the near side only
+        {const turn=pw*3.2,step=pw*.05;let prev=null;
+          g.lineCap='round';
+          for(let y=C.cap+pw*.7;y<C.bot-pw*1.1;y+=step){const ph=(y-C.cap)/turn*TAU,front=Math.cos(ph),x=C.x+Math.sin(ph)*pw*.44;
+            if(front>0&&prev){g.strokeStyle=`rgba(232,245,255,${.25+.45*front})`;g.lineWidth=Math.max(.7,pw*.025);
+              g.beginPath();g.moveTo(prev[0],prev[1]);g.lineTo(x,y);g.stroke()}
+            prev=front>0?[x,y]:null;
+            const k=Math.round((y-C.cap)/step);
+            if(front>.25&&k%7===0){const sdL=(k/7)%2?1:-1;g.fillStyle=`rgba(232,245,255,${.2+.4*front})`;
+              g.beginPath();g.ellipse(x+sdL*pw*.08,y-pw*.02,pw*.085,pw*.03,sdL*-.7,0,TAU);g.fill()}}}
+        // carved rings with a row of beads, every so often up the shaft
+        for(let y=C.cap+pw*1.6;y<C.bot-pw;y+=pw*2.4){
+          g.fillStyle=pg;g.fillRect(px0-pw*.04,y,pw*1.08,pw*.14);
+          g.fillStyle='rgba(20,36,70,.5)';g.fillRect(px0-pw*.04,y,pw*1.08,Math.max(.6,pw*.015));g.fillRect(px0-pw*.04,y+pw*.13,pw*1.08,Math.max(.6,pw*.015));
+          for(let k=0;k<9;k++){const f=(k+.5)/9,ang=(f-.5)*PI,xx=C.x+Math.sin(ang)*pw*.52,b=Math.cos(ang);
+            g.fillStyle=`rgba(235,247,255,${.25+.55*b*(1-Math.abs(f-lt))})`;g.beginPath();g.arc(xx,y+pw*.07,Math.max(.5,pw*.03*b),0,TAU);g.fill()}}
+        // capital of curling leaves under a slab
+        const cw1=pw*1.5,ch=pw*.5,cy=C.cap;
+        const cg3=g.createLinearGradient(C.x-cw1/2,0,C.x+cw1/2,0);cg3.addColorStop(0,'#2a4378');cg3.addColorStop(lt,'#e2f0ff');cg3.addColorStop(1,'#2a4378');
+        g.fillStyle=cg3;g.beginPath();g.moveTo(C.x-pw/2,cy+ch);g.bezierCurveTo(C.x-pw/2,cy+ch*.5,C.x-cw1/2,cy+ch*.4,C.x-cw1/2,cy+ch*.12);
+        g.lineTo(C.x+cw1/2,cy+ch*.12);g.bezierCurveTo(C.x+cw1/2,cy+ch*.4,C.x+pw/2,cy+ch*.5,C.x+pw/2,cy+ch);g.closePath();g.fill();
+        g.strokeStyle='rgba(30,55,105,.7)';g.lineWidth=Math.max(.8,pw*.03);
+        for(let k=0;k<5;k++){const lx=C.x+(k-2)*pw*.26;g.beginPath();g.moveTo(lx,cy+ch*.95);g.quadraticCurveTo(lx+pw*.1,cy+ch*.45,lx+(k-2)*pw*.07,cy+ch*.18);g.stroke()}
+        g.fillRect(C.x-cw1*.55,cy,cw1*1.1,ch*.16);
+        // pedestal with a carved panel
+        const ph2=pw*.9;g.fillStyle=cg3;g.fillRect(C.x-pw*.72,C.bot-ph2,pw*1.44,ph2);
+        g.strokeStyle='rgba(30,55,105,.5)';g.lineWidth=Math.max(.6,pw*.025);g.strokeRect(C.x-pw*.55,C.bot-ph2*.82,pw*1.1,ph2*.6);
+        g.fillStyle='#bcd8f6';g.fillRect(C.x-pw*.8,C.bot-ph2-pw*.1,pw*1.6,pw*.1);
+        g.globalAlpha=1}}
+    // arches springing from pier to pier, and the vault ribs rising from them
+    for(const sd of[-1,1]){const edgeX=sd<0?0:W,backX=sd<0?bL:bR,NC=por?3:4,P3=[];
+      for(let i=0;i<NC;i++){const d=dT(1-i/(NC-1));P3.push({x:lerp(edgeX+sd*W*(por?.0:.01),backX-sd*W*.01,d),w:lerp(W*(por?.17:.1),W*(por?.05:.03),d),cap:lerp(H*(por?.13:.1),H*(por?.22:.19),d),d})}
+      P3.sort((p,q)=>q.d-p.d);P3.unshift({x:backX,w:W*.02,cap:H*(por?.22:.19),d:1});
+      for(let i=0;i<P3.length-1;i++){const A=P3[i],B=P3[i+1],x0=Math.min(A.x,B.x),x1=Math.max(A.x,B.x),y0=Math.min(A.cap,B.cap);
+        const thick=Math.max(2,(A.w+B.w)*.12);
+        const ag=g.createLinearGradient(0,y0-(x1-x0)*.8,0,y0);ag.addColorStop(0,'#2a4580');ag.addColorStop(1,'#a9c9f0');
+        g.strokeStyle=ag;g.lineWidth=thick;g.beginPath();g.moveTo(A.x,A.cap);
+        g.quadraticCurveTo((A.x+B.x)/2,y0-(x1-x0)*.75,B.x,B.cap);g.stroke();
+        g.strokeStyle='rgba(20,36,70,.5)';g.lineWidth=Math.max(.6,thick*.2);g.stroke()}
+      for(const C of P3){g.strokeStyle='rgba(150,190,240,.22)';g.lineWidth=Math.max(1,C.w*.1);
+        g.beginPath();g.moveTo(C.x,C.cap);g.quadraticCurveTo(C.x,-H*.02,vx+(C.x-vx)*.25,-H*.06);g.stroke()}}
+    // a pale haze of light hanging in the hall
+    const hz2=g.createLinearGradient(0,0,0,H);hz2.addColorStop(0,'rgba(170,210,255,.03)');hz2.addColorStop(.6,'rgba(170,210,255,.05)');hz2.addColorStop(1,'rgba(170,210,255,0)');
+    g.fillStyle=hz2;g.fillRect(0,0,W,H);
     HALL=c;HW=W;HH=H}
   // ================= the frosted fir, baked in slices =================
   let SPR=null,SB=null,BK=null;const LIT=[];
@@ -1202,8 +1276,8 @@ function scene6(){
     if(!SPR){if(!BK)prep();bakeStep()}
     ctx.globalCompositeOperation='source-over';ctx.globalAlpha=1;
     ctx.globalAlpha=1;ctx.drawImage(HALL,0,0,W,H);
-    const ks=clamp(Math.min(W,H)/440,.6,1.6),cx=W/2,base=H*(H>W?.755:.84),
-      TH=Math.min(H*.47,W*1.05),HALFW=TH*.43,rot=t*.32;
+    const ks=clamp(Math.min(W,H)/440,.6,1.6),cx=W/2,base=H*(H>W?.8:.825),
+      TH=Math.min((base-H*(H>W?.38:.32)-H*.02)/1.02,W*(H>W?.85:.6)),HALFW=TH*.43,rot=t*.32;
     const TPROF=u=>(.37*(1-clamp(u))+.02)*1.04;
     const rAt=u=>TPROF(u)*TH,yAt=u=>base-u*TH*.97;
     // drifting motes in the window light
@@ -1214,9 +1288,6 @@ function scene6(){
     const hp=sm(4,9.2,t);                 // how far the helices have been drawn
     const rev=sm(6,10.6,t);                // how far the tree has materialised (bottom-up)
     const settle=sm(10.4,12,t);
-    // lotus the tree grows from
-    const la=1-sm(7.5,9.5,t);
-    if(la>0){ctx.globalCompositeOperation='source-over';lotus(cx,base+H*.012,W*.07,la*sm(.2,1.4,t),t)}
     // helices: back half before the tree, front half after
     // the helices carry light that keeps pouring from the top down, unbroken
     // the light ribbons: each strand has its own pitch, breathes in and out, wavers a little,
@@ -1255,11 +1326,16 @@ function scene6(){
         for(let c=0;c<2;c++){const u=((t*.085+c*.5+k*.23)%1);if(u>hp)continue;const q=hpt(k,u,t);if((q[2]>0)!==front)continue;
           const al=Math.sin(PI*u)*(front?1:.35);P(gW,q[0],q[1],11*ks,.45*al);P(sW,q[0],q[1],2.2*ks,al)}}};
     // ---------- the butterfly simply circles the tree: rising slowly, then hovering high ----------
-    const bs=W*.05;
-    const bpos=tt=>{tt=Math.max(0,tt);const A=tt*.85-PI/2,
+    const bs=Math.min(W,H)*.05;
+    const orbit=tt=>{const A=tt*.85-PI/2,
         u=tt<9.5?lerp(.06,.8,easeIO(tt/9.5)):.8+.04*Math.sin((tt-9.5)*.5),
         r=Math.max(rAt(u)*1.06+bs*.7,TH*.17),z=Math.sin(A);
       return[cx+Math.cos(A)*r+(Math.sin(tt*1.7)*.55+Math.sin(tt*.93+1)*.35)*bs,yAt(u)+z*r*.13+(Math.sin(tt*1.31+2)*.4+Math.sin(tt*2.3)*.2)*bs,z]};
+    const T_IN=2.2;
+    const bpos=tt=>{tt=Math.max(0,tt);if(tt>=T_IN)return orbit(tt);
+      // drifting in from the right edge on a gentle, wandering curve
+      const e=easeOut(tt/T_IN),o=orbit(T_IN),sx=W+bs*2.5,sy=yAt(.35);
+      return[lerp(sx,o[0],e)+Math.sin(tt*2.1)*bs*.5*(1-e),lerp(sy,o[1],e)-Math.sin(e*PI)*TH*.12+Math.sin(tt*1.5)*bs*.3*(1-e),1]};
     const BP=bpos(t),bFront=BP[2]>=0;
     const drawB=()=>{
       ctx.globalCompositeOperation='lighter';const show=sm(.1,.8,t);
