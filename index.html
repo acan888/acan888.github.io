@@ -436,10 +436,16 @@
 
       <div class="toggles">
         <button class="tog" id="musicBtn" type="button" aria-pressed="false"><span class="dot"></span>音乐</button>
+        <button class="tog" id="trackBtn" type="button">♪ 冬夜节拍</button>
         <button class="tog on" id="snowBtn" type="button" aria-pressed="true"><span class="dot"></span>雪花</button>
         <button class="tog on" id="rotBtn" type="button" aria-pressed="true"><span class="dot"></span>旋转</button>
       </div>
-      <p class="hint">音乐默认是关的。想把音乐一起录进视频，先打开音乐，再点录制。</p>
+      <p class="hint">音乐默认是关的。想把音乐一起录进视频，先打开音乐，再点录制。点「♪」按钮可以切歌，一共 7 种。</p>
+
+      <div class="fld">
+        <span>录制时长：<b id="recLenLab">20</b> 秒（可调 10–90 秒，录制中点按钮可提前停）</span>
+        <input id="recLenIn" type="range" min="10" max="90" step="5" value="20" style="width:100%">
+      </div>
 
       <div class="actions">
         <button id="replayBtn" type="button">重播开场</button>
@@ -570,6 +576,14 @@
       var W = 0, H = 0, DPR = 1, cvL = 0, cvT = 0;
       /* V5 view: 'auto' follows the phone orientation, buttons pin it */
       var viewMode = 'auto', landMode = false;
+      /* While recording, the canvas backing store is locked to the
+         exact video size (1920x1080 landscape / 1080x1920 portrait).
+         captureStream fixes the track size when recording starts;
+         resizing the canvas mid-take (tapping 横屏, rotating the
+         phone) used to squeeze the new frame into the old track,
+         which stretched the tree. recSize pins W/H/DPR and the
+         view toggle is locked until the take ends. */
+      var recSize = null;
       var cx = 0, groundY = 0, treeTopY = 0, treeH = 0, maxR = 0, starY = 0, greetY = 0, subY = 0;
       var landKs = 1; /* particle-size scale for our two styles in landscape, by short side */
       var bgC = document.createElement('canvas');
@@ -686,17 +700,25 @@
         var vv = window.visualViewport;
         var vw = (vv && vv.width) ? vv.width : iw;
         var vh = (vv && vv.height) ? vv.height : ih;
-        landMode = viewMode === 'land' || (viewMode === 'auto' && vw > vh);
+        landMode = recSize ? (recSize.w > recSize.h)
+          : (viewMode === 'land' || (viewMode === 'auto' && vw > vh));
         /* settle re-checks below call resize() repeatedly; skip the
            rebuild (background stars, snow) when nothing changed */
-        var rKey = iw + 'x' + ih + '|' + (landMode ? 1 : 0) + '|' + (styleIdx >= 2 ? 1 : 0);
+        var rKey = iw + 'x' + ih + '|' + (landMode ? 1 : 0) + '|' + (styleIdx >= 2 ? 1 : 0)
+          + '|' + (recSize ? recSize.w + 'x' + recSize.h : 'live');
         if (rKey === lastResizeKey) {
           if (window.__syncViewBtns) window.__syncViewBtns();
           return;
         }
         lastResizeKey = rKey;
         document.body.classList.toggle('land', landMode);
-        if (landMode) {
+        if (recSize) {
+          /* recording: logical size IS the video size, DPR 1, so
+             the backing store is exactly 1920x1080 / 1080x1920 and
+             the composition recomputes for that frame; on screen
+             the canvas is letterboxed to fit, never stretched */
+          W = recSize.w; H = recSize.h;
+        } else if (landMode) {
           /* 16:9 stage, letterboxed on a portrait phone, full-bleed
              when the phone is turned sideways; recording captures
              exactly this canvas, so landscape records landscape */
@@ -715,12 +737,27 @@
         if (styleIdx >= 2) {
           DPR = Math.min(DPR, 2.25, Math.sqrt(2600000 / Math.max(1, W * H)));
         }
-        cv.width = Math.round(W * DPR);
-        cv.height = Math.round(H * DPR);
-        cv.style.width = W + 'px';
-        cv.style.height = H + 'px';
-        cvL = (iw - W) / 2;
-        cvT = (ih - H) / 2;
+        if (recSize) DPR = 1;
+        /* only touch the backing store when its size really changes:
+           assigning cv.width mid-recording clears the canvas and,
+           on some encoders, re-scales frames into the fixed track */
+        var bw = Math.round(W * DPR), bh = Math.round(H * DPR);
+        if (cv.width !== bw || cv.height !== bh) {
+          cv.width = bw;
+          cv.height = bh;
+        }
+        if (recSize) {
+          var fitS = Math.min(iw / W, ih / H);
+          cv.style.width = (W * fitS) + 'px';
+          cv.style.height = (H * fitS) + 'px';
+          cvL = (iw - W * fitS) / 2;
+          cvT = (ih - H * fitS) / 2;
+        } else {
+          cv.style.width = W + 'px';
+          cv.style.height = H + 'px';
+          cvL = (iw - W) / 2;
+          cvT = (ih - H) / 2;
+        }
         cv.style.left = cvL + 'px';
         cv.style.top = cvT + 'px';
         ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
@@ -2345,7 +2382,7 @@ function scene8(){
       if(last){ctx.fillStyle='rgba(255,240,248,.9)';ctx.fillRect(x-2,yy-fs*.85,1.4,fs*1.05);if(Math.sin(t*9)>0){const w=ctx.measureText(c[2].slice(0,n)).width;ctx.fillRect(x+fs*2.2+w+2,yy-fs*.85,1.4,fs*1.05)}}});
     ctx.restore()}
   let lastU=1;
-  return{name:'粉色电影',color:'#ff8cc6',sub:'',main:'Merry Christmas',bloomK:.3,warp:[1,0],recLen:22,
+  return{name:'粉色电影',color:'#ff8cc6',sub:'',main:'Merry Christmas',bloomK:.3,warp:[1,0],recLen:30,
   theme(c){if(!c){sPk=sPk0;BODY=BODY0;return}sPk=[ltn(c,.35),ltn(c,.65),ltn(c,.15),ltn(c,.85),c.join(',')].map(x=>dot(x,24));BODY=[`rgb(${ltn(c,.45)})`,`rgb(${ltn(c,.1)})`,`rgb(${c.map(v=>(v*.7)|0).join(',')})`]},
   draw(t,v){
     ctx.globalCompositeOperation='source-over';ctx.globalAlpha=1;
@@ -2553,7 +2590,7 @@ function scene9(){
   const HANG=[];{const r2=rng(77),ys=[.2,.3,.38,.46,.53,.6,.67,.74,.24,.42,.57,.33,.5,.7];ys.forEach((y,i)=>HANG.push({y,a:i*2.39+r2()*.4,k:i%7===0||i%7===3?0:i%2?1:2,ph:r2()*TAU}))}
 
   let lastT=0,rotA=0;
-  return{name:'雪落成星',color:'#ffd38a',sub:'',main:'Merry Christmas',bloomK:.5,warp:[1,0],recLen:25,
+  return{name:'雪落成星',color:'#ffd38a',sub:'',main:'Merry Christmas',bloomK:.5,warp:[1,0],recLen:35,
   theme(c){if(!c){GC=GC0;gGold=gGold0;GSTR='255,206,120';return}GC=[ltn(c,.45),c.join(','),ltn(c,.75)].map(x=>dot(x,24));gGold=glow(ltn(c,.25));GSTR=ltn(c,.3)},
   draw(t,v){
     const dtl=t<lastT?0:Math.min(.1,t-lastT);if(t<lastT)rotA=0;lastT=t;
@@ -3632,6 +3669,19 @@ function scene9(){
       var BEAT = 0.40;
       var AC = null, master = null, streamDest = null;
       var musicOn = false, schedTimer = null, noteIdx = 0, nextT = 0;
+      // BGM tracks: index 0 is the synthesized music box, the rest are
+      // mp3 files in music/ next to this page, loaded only when played.
+      var TRACKS = [
+        { name: '八音盒', src: '' },
+        { name: '冬夜节拍', src: 'music/frosted-window-beat.mp3' },
+        { name: '雪夜摇摆', src: 'music/snowed-in-swing.mp3' },
+        { name: '纸雪花', src: 'music/paper-snowflake.mp3' },
+        { name: '冬日微光', src: 'music/glimmer-midwinter.mp3' },
+        { name: '雪球静谧', src: 'music/snowglobe-stillness.mp3' },
+        { name: '霜光风铃', src: 'music/frostlight-chimes.mp3' }
+      ];
+      var trackIdx = 1; // default: the quiet trendy one
+      var bgmEl = null, bgmGain = null, bgmSrcNode = null, bgmDirect = false;
       var elOut = null, directOut = false, lastResumeTry = 0;
       // On iPhone/iPad the direct AudioContext output rides the
       // ambient/ringer channel: the hardware silent switch (and some
@@ -3729,6 +3779,74 @@ function scene9(){
           noteIdx = (noteIdx + 1) % MELODY.length;
         }
       }
+      function ensureBgm() {
+        if (bgmEl) return;
+        bgmEl = document.createElement('audio');
+        bgmEl.loop = true;
+        bgmEl.preload = 'none';
+        bgmEl.setAttribute('playsinline', '');
+        bgmEl.style.display = 'none';
+        document.body.appendChild(bgmEl);
+        bgmSrcNode = AC.createMediaElementSource(bgmEl);
+        bgmGain = AC.createGain();
+        bgmGain.gain.value = 0;
+        bgmSrcNode.connect(bgmGain);
+        bgmGain.connect(streamDest); // recording hears it
+        if (directOut) { bgmGain.connect(AC.destination); bgmDirect = true; }
+        // on iOS the streamDest feeds elOut, which is the audible path
+      }
+      function stopSynth() {
+        if (schedTimer) { clearInterval(schedTimer); schedTimer = null; }
+        if (AC && master) {
+          master.gain.cancelScheduledValues(AC.currentTime);
+          master.gain.setValueAtTime(master.gain.value, AC.currentTime);
+          master.gain.linearRampToValueAtTime(0, AC.currentTime + 0.25);
+        }
+      }
+      function stopBgm() {
+        if (AC && bgmGain) {
+          bgmGain.gain.cancelScheduledValues(AC.currentTime);
+          bgmGain.gain.setValueAtTime(bgmGain.gain.value, AC.currentTime);
+          bgmGain.gain.linearRampToValueAtTime(0, AC.currentTime + 0.25);
+        }
+        if (bgmEl) { var el = bgmEl; setTimeout(function () { if (!musicOn || TRACKS[trackIdx].src === '') el.pause(); }, 300); }
+      }
+      function startTrack() {
+        var tr = TRACKS[trackIdx];
+        if (!tr.src) {
+          stopBgm();
+          master.gain.cancelScheduledValues(AC.currentTime);
+          master.gain.setValueAtTime(Math.max(master.gain.value, 0.0001), AC.currentTime);
+          master.gain.linearRampToValueAtTime(0.9, AC.currentTime + 0.4);
+          noteIdx = 0;
+          nextT = AC.currentTime + 0.12;
+          if (schedTimer) clearInterval(schedTimer);
+          schedTimer = setInterval(schedule, 90);
+          schedule();
+        } else {
+          stopSynth();
+          ensureBgm();
+          if (bgmEl.getAttribute('data-src') !== tr.src) {
+            bgmEl.src = tr.src;
+            bgmEl.setAttribute('data-src', tr.src);
+          }
+          bgmGain.gain.cancelScheduledValues(AC.currentTime);
+          bgmGain.gain.setValueAtTime(Math.max(bgmGain.gain.value, 0.0001), AC.currentTime);
+          bgmGain.gain.linearRampToValueAtTime(0.85, AC.currentTime + 0.5);
+          var pp = bgmEl.play();
+          if (pp && pp.catch) pp.catch(function () { toast('这首音乐没加载出来，换一首试试'); });
+        }
+      }
+      function updateTrackBtn() {
+        var b = document.getElementById('trackBtn');
+        if (b) b.textContent = '♪ ' + TRACKS[trackIdx].name;
+      }
+      function nextTrack() {
+        trackIdx = (trackIdx + 1) % TRACKS.length;
+        updateTrackBtn();
+        toast('音乐：' + TRACKS[trackIdx].name);
+        if (musicOn && AC) { nudgeAudio(); startTrack(); }
+      }
       function setMusic(on) {
         musicOn = on;
         var btn = document.getElementById('musicBtn');
@@ -3745,25 +3863,14 @@ function scene9(){
             var pp = elOut.play();
             if (pp && pp.catch) pp.catch(function () {
               // media-element route refused: fall back to direct output
-              if (!directOut && AC) { master.connect(AC.destination); directOut = true; }
+              if (!directOut && AC) { master.connect(AC.destination); directOut = true; if (bgmGain && !bgmDirect) { bgmGain.connect(AC.destination); bgmDirect = true; } }
             });
           }
-          master.gain.cancelScheduledValues(AC.currentTime);
-          master.gain.setValueAtTime(Math.max(master.gain.value, 0.0001), AC.currentTime);
-          master.gain.linearRampToValueAtTime(0.9, AC.currentTime + 0.4);
-          noteIdx = 0;
-          nextT = AC.currentTime + 0.12;
-          if (schedTimer) clearInterval(schedTimer);
-          schedTimer = setInterval(schedule, 90);
-          schedule();
+          startTrack();
         } else {
-          if (AC && master) {
-            master.gain.cancelScheduledValues(AC.currentTime);
-            master.gain.setValueAtTime(master.gain.value, AC.currentTime);
-            master.gain.linearRampToValueAtTime(0, AC.currentTime + 0.3);
-          }
+          stopSynth();
+          stopBgm();
           if (elOut) elOut.pause();
-          if (schedTimer) { clearInterval(schedTimer); schedTimer = null; }
         }
       }
       // If iOS interrupted the audio while the page sat open, the
@@ -3791,8 +3898,8 @@ function scene9(){
       var replayBtn = document.getElementById('replayBtn');
       var replayBtn2 = document.getElementById('replayBtn2');
       function setRecUI(on, label) {
-        recBtn.disabled = on; replayBtn.disabled = on;
-        recBtn2.disabled = on; replayBtn2.disabled = on;
+        replayBtn.disabled = on;
+        replayBtn2.disabled = on;
         recBtn.textContent = label; recBtn2.textContent = label;
         var db = document.getElementById('decorRecBtn');
         if (db) { db.disabled = on; db.textContent = on ? label : '录制'; }
@@ -3859,11 +3966,19 @@ function scene9(){
         if (recInt) { clearInterval(recInt); recInt = null; }
         if (recStopTimer) { clearTimeout(recStopTimer); recStopTimer = null; }
         setRecUI(false, '录制 ' + recDurSec() + ' 秒');
+        /* take over: hand the canvas back to the live view size */
+        if (recSize) {
+          recSize = null;
+          lastResizeKey = '';
+          resize();
+        }
       }
 
+      var recLenOverride = 0;
       function recDurSec() {
+        if (recLenOverride) return recLenOverride;
         if (styleIdx >= 2) { var sc = scenes[styleIdx - 2]; if (sc && sc.recLen) return sc.recLen; }
-        return 10;
+        return 20;
       }
       function syncRecLabel() {
         if (recording) return;
@@ -3887,6 +4002,12 @@ function scene9(){
         var hasAudio = !!(musicOn && streamDest &&
           streamDest.stream.getAudioTracks().length);
         var mime = pickMime(hasAudio);
+        /* lock the canvas to the exact video size BEFORE the stream
+           is created, so the track is born at the right dimensions
+           and nothing resizes it mid-take */
+        recSize = landMode ? { w: 1920, h: 1080 } : { w: 1080, h: 1920 };
+        lastResizeKey = '';
+        resize();
         // replay the formation so the video opens with the tree lighting up
         startFormation(performance.now());
         try {
@@ -3904,6 +4025,7 @@ function scene9(){
           }
         } catch (e2) {
           recorder = null;
+          recSize = null; lastResizeKey = ''; resize();
           toast('录制启动失败，可以用手机的系统录屏');
           return;
         }
@@ -3922,15 +4044,16 @@ function scene9(){
           recorder.start();
         } catch (e3) {
           recorder = null;
+          recSize = null; lastResizeKey = ''; resize();
           toast('录制启动失败，可以用手机的系统录屏');
           return;
         }
         recording = true;
         var left = recDurSec();
-        setRecUI(true, '录制中 ' + left + ' 秒');
+        setRecUI(true, '录制中 ' + left + ' 秒 · 点我停止');
         recInt = setInterval(function () {
           left -= 1;
-          if (left > 0) setRecUI(true, '录制中 ' + left + ' 秒');
+          if (left > 0) setRecUI(true, '录制中 ' + left + ' 秒 · 点我停止');
         }, 1000);
         recStopTimer = setTimeout(function () {
           try {
@@ -4142,6 +4265,13 @@ function scene9(){
       }
       window.__syncViewBtns = syncViewBtns;
       function setView(mode) {
+        if (recording) {
+          /* switching 横/竖屏 mid-take resizes the canvas under a
+             fixed-size recording track and stretches the video */
+          toast('录制中不能切换横竖屏，录完再切');
+          syncViewBtns();
+          return;
+        }
         viewMode = mode;
         resize();
         startFormation(performance.now());
@@ -4184,6 +4314,8 @@ function scene9(){
       });
 
       document.getElementById('musicBtn').addEventListener('click', function () { setMusic(!musicOn); });
+      document.getElementById('trackBtn').addEventListener('click', nextTrack);
+      updateTrackBtn();
       var snowBtn = document.getElementById('snowBtn');
       snowBtn.addEventListener('click', function () {
         snowOn = !snowOn;
@@ -4199,8 +4331,24 @@ function scene9(){
 
       replayBtn.addEventListener('click', function () { startFormation(performance.now()); });
       replayBtn2.addEventListener('click', function () { startFormation(performance.now()); });
-      recBtn.addEventListener('click', startRecording);
-      recBtn2.addEventListener('click', startRecording);
+      function recBtnClick() {
+        if (recording) {
+          try { if (recorder && recorder.state !== 'inactive') recorder.stop(); } catch (e) { resetRecUI(); }
+          return;
+        }
+        startRecording();
+      }
+      var recLenIn = document.getElementById('recLenIn');
+      var recLenLab = document.getElementById('recLenLab');
+      if (recLenIn) {
+        recLenIn.addEventListener('input', function () {
+          recLenOverride = Math.max(10, Math.min(90, +recLenIn.value || 20));
+          if (recLenLab) recLenLab.textContent = recLenOverride;
+          syncRecLabel();
+        });
+      }
+      recBtn.addEventListener('click', recBtnClick);
+      recBtn2.addEventListener('click', recBtnClick);
 
       document.getElementById('pvClose').addEventListener('click', function () {
         document.getElementById('preview').classList.remove('show');
